@@ -8,5 +8,4 @@ export const overlayAuthSearchSchema = z.object({
   nonce: optionalParam,
   targetOrigin: optionalParam,
   organizationId: optionalParam,
-  resource: optionalParam,
 })

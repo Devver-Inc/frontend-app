@@ -126,11 +126,14 @@ export const logtoAuthClient: AuthClient = {
     }
   },
 
-  async getAccessToken({ organizationId, resource = API_RESOURCE } = {}) {
+  async getAccessToken({ organizationId } = {}) {
     const logto = await getAuthenticatedClient()
     if (!logto) return null
     try {
-      return await logto.getAccessToken(resource, organizationId ?? undefined)
+      return await logto.getAccessToken(
+        API_RESOURCE,
+        organizationId ?? undefined
+      )
     } catch {
       // The refresh token expired or the user left the organization.
       return null
