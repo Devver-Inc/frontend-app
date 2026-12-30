@@ -44,10 +44,11 @@ describe("useOverlayAuthRelay", () => {
     expect(JSON.stringify(message)).not.toContain("user-token")
   })
 
-  it("tells nothing about the user to an origin the API refuses", async () => {
-    vi.mocked(createCommentsToken).mockRejectedValue(
-      new ApiError(400, "NOT_A_PREVIEW", undefined)
-    )
+  it.each([
+    ["not a preview", new ApiError(400, "NOT_A_PREVIEW", undefined)],
+    ["not a member", new ApiError(404, "ORGANIZATION_NOT_FOUND", undefined)],
+  ])("posts the same error whatever the reason: %s", async (_, error) => {
+    vi.mocked(createCommentsToken).mockRejectedValue(error)
     renderHook(() =>
       useOverlayAuthRelay({
         nonce: "n",
@@ -60,7 +61,7 @@ describe("useOverlayAuthRelay", () => {
       type: "devver-overlay-auth",
       nonce: "n",
       errorCode: "unknown_error",
-      error: "NOT_A_PREVIEW",
+      error: "SIGN_IN_FAILED",
     })
   })
 })

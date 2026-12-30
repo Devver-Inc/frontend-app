@@ -128,14 +128,15 @@ export function useOverlayAuthRelay(search: OverlayAuthSearch): string {
     }
 
     relay().catch((error: unknown) => {
-      const overlayError = toOverlayAuthError(error)
+      // Any site can open this popup: the reason, which tells whether the user
+      // is in the organization, is only shown here.
       postToOverlay(targetOrigin, {
         type: "devver-overlay-auth",
         nonce,
-        errorCode: overlayError.code,
-        error: overlayError.message,
+        errorCode: "unknown_error",
+        error: "SIGN_IN_FAILED",
       })
-      setMessage(overlayError.message)
+      setMessage(toOverlayAuthError(error).message)
     })
   }, [auth, nonce, targetOrigin, organizationId])
 
