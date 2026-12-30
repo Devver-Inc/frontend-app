@@ -26,8 +26,6 @@ export type UserProfile = {
 
 export type AccessTokenOptions = {
   organizationId?: string | null
-  // Defaults to the Devver API.
-  resource?: string
 }
 
 export type SignInOptions = {

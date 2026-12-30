@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react"
-import { z } from "zod"
+import { createCommentsToken } from "@/features/overlay-auth/api/create-comments-token"
 import { useAuthClient } from "@/features/auth/hooks/use-auth-client"
 import type {
   OverlayAuthErrorCode,
   OverlayAuthMessage,
   OverlayAuthSearch,
 } from "@/features/overlay-auth/types/overlay-auth.types"
+import { isApiError } from "@/lib/api/api-error"
 import type { AuthClient } from "@/lib/auth/auth-client"
-import { decodeJwtPayload } from "@/lib/utils/jwt"
 
 const OIDC_CALLBACK_PARAMS = [
   "code",
@@ -16,9 +16,6 @@ const OIDC_CALLBACK_PARAMS = [
   "error",
   "error_description",
 ]
-const PROFILE_ONLY_SESSION_SECONDS = 3600
-
-const jwtExpirySchema = z.object({ exp: z.number().optional() })
 
 class OverlayAuthError extends Error {
   readonly code: OverlayAuthErrorCode
@@ -46,11 +43,6 @@ const getReturnUrl = (): string => {
   return url.href
 }
 
-const getTokenExpiry = (token: string): number | undefined => {
-  const result = jwtExpirySchema.safeParse(decodeJwtPayload(token))
-  return result.success ? result.data.exp : undefined
-}
-
 const toOverlayAuthError = (error: unknown): OverlayAuthError =>
   error instanceof OverlayAuthError
     ? error
@@ -59,37 +51,42 @@ const toOverlayAuthError = (error: unknown): OverlayAuthError =>
         error instanceof Error ? error.message : "Connexion impossible."
       )
 
-const getAccessToken = async (
+// Never the user's own token: the page that receives this one runs the client's
+// code. The API refuses an origin that is not a preview of the organization.
+const getCommentsToken = async (
   auth: AuthClient,
-  { organizationId, resource }: OverlayAuthSearch
-): Promise<string | null> => {
-  if (!organizationId) return auth.getAccessToken({ resource })
-
-  const accessToken = await auth.getAccessToken({ resource, organizationId })
-  if (!accessToken) {
-    throw new OverlayAuthError(
-      "organization_access_denied",
-      "Votre compte Devver n'est pas membre de l'organisation de ce projet."
-    )
+  organizationId: string,
+  targetOrigin: string
+) => {
+  const denied = new OverlayAuthError(
+    "organization_access_denied",
+    "Votre compte Devver n'est pas membre de l'organisation de ce projet."
+  )
+  if (!(await auth.getAccessToken({ organizationId }))) throw denied
+  try {
+    return await createCommentsToken(organizationId, targetOrigin)
+  } catch (error) {
+    if (isApiError(error, 404)) throw denied
+    throw error
   }
-  return accessToken
 }
 
 const postToOverlay = (targetOrigin: string, message: OverlayAuthMessage) =>
   window.opener?.postMessage(message, targetOrigin)
 
 // Popup opened by the overlay of a deployed project: signs in with Logto if
-// needed (this page is its own redirect URI), then posts an access token back
-// to the overlay and closes itself.
+// needed (this page is its own redirect URI), then posts a token for the
+// comments of this project back to the overlay and closes itself.
 export function useOverlayAuthRelay(search: OverlayAuthSearch): string {
   const auth = useAuthClient()
   const [message, setMessage] = useState("Connexion Devver...")
   const hasStartedRef = useRef(false)
-  const { nonce, targetOrigin } = search
-  const isConfigurationValid = Boolean(nonce) && isValidOrigin(targetOrigin)
+  const { nonce, targetOrigin, organizationId } = search
+  const isConfigurationValid =
+    Boolean(nonce && organizationId) && isValidOrigin(targetOrigin)
 
   useEffect(() => {
-    if (!nonce || !isValidOrigin(targetOrigin)) return
+    if (!nonce || !organizationId || !isValidOrigin(targetOrigin)) return
     // Once per page load, even when effects run twice (StrictMode).
     if (hasStartedRef.current) return
     hasStartedRef.current = true
@@ -111,19 +108,20 @@ export function useOverlayAuthRelay(search: OverlayAuthSearch): string {
         return
       }
 
-      const accessToken = await getAccessToken(auth, search)
+      const { token, expiresAt } = await getCommentsToken(
+        auth,
+        organizationId,
+        targetOrigin
+      )
       const profile = await auth.getUserProfile().catch(() => undefined)
       postToOverlay(targetOrigin, {
         type: "devver-overlay-auth",
         nonce,
-        accessToken: accessToken ?? undefined,
-        expiresAt: accessToken
-          ? getTokenExpiry(accessToken)
-          : Math.floor(Date.now() / 1000) + PROFILE_ONLY_SESSION_SECONDS,
+        accessToken: token,
+        expiresAt,
         userName:
           profile?.name ?? profile?.username ?? profile?.email ?? undefined,
         userEmail: profile?.email ?? undefined,
-        profileOnly: !accessToken,
       })
       setMessage("Connexion terminee.")
       window.setTimeout(() => window.close(), 100)
@@ -139,7 +137,7 @@ export function useOverlayAuthRelay(search: OverlayAuthSearch): string {
       })
       setMessage(overlayError.message)
     })
-  }, [auth, nonce, targetOrigin, search])
+  }, [auth, nonce, targetOrigin, organizationId])
 
   return isConfigurationValid ? message : "Configuration de connexion invalide."
 }

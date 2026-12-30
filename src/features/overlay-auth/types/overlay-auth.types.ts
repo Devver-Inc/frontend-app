@@ -14,7 +14,6 @@ export type OverlayAuthMessage = {
   expiresAt?: number
   userName?: string
   userEmail?: string
-  profileOnly?: boolean
   errorCode?: OverlayAuthErrorCode
   error?: string
 }
