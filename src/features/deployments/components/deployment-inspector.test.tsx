@@ -15,6 +15,7 @@ const deployment: Deployment = {
   commit: "e13d1387788cf8e0fe88ebd1cbc6bf7c4e99e704",
   status: "ready",
   stage: null,
+  error: null,
   url: "https://0f8fad5b-d9cb--web--p.preview.devver.app",
   branchUrl: null,
   replaced: [],
@@ -72,6 +73,16 @@ describe("DeploymentInspector", () => {
   ] as const)("offers what the API accepts when %s", (status, expected) => {
     renderInspector({ deployment: { ...deployment, status } })
     expect(buttons().filter(Boolean)).toEqual(expected)
+  })
+
+  it("shows why a deployment failed, with the output", () => {
+    const error = "'npm ci' exited with code 1."
+    renderInspector({
+      deployment: { ...deployment, status: "failed", url: null, error },
+      logs: "npm ERR! missing lockfile",
+    })
+    expect(screen.getByText(error)).toBeTruthy()
+    expect(screen.getByText("npm ERR! missing lockfile")).toBeTruthy()
   })
 
   it("asks for logs and actions by deployment ID", () => {

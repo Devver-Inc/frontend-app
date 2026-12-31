@@ -46,7 +46,7 @@ export function DeploymentCard({
   panelId,
   onSelect,
 }: DeploymentCardProps) {
-  const { displayName, commit, branchUrl, replaced, status } = deployment
+  const { displayName, commit, branchUrl, replaced, status, stage } = deployment
   const { label, tone } = DEPLOYMENT_STATUS[status]
   const shown = replaced.slice(0, MAX_REPLACED)
   const hiddenCount = replaced.length - shown.length
@@ -79,7 +79,8 @@ export function DeploymentCard({
           {branchUrl && <Badge variant="secondary">Current</Badge>}
         </span>
         <span className="block pr-3 text-xs text-muted-foreground">
-          {label}, {formatRelativeDate(getDeployedAt(deployment))}
+          {stage ? `${label} at ${stage}` : label},{" "}
+          {formatRelativeDate(getDeployedAt(deployment))}
         </span>
       </span>
       {shown.map(({ commit: oldCommit, replacedAt }, index) => (
@@ -151,6 +152,12 @@ function ServiceDeployments({
       onSuccess: (text) => setLogs({ deploymentId, text }),
     })
 
+  const onSelect = ({ deploymentId, status }: Deployment) => {
+    const isOpening = deploymentId !== selectedId
+    setSelectedId(isOpening ? deploymentId : null)
+    if (isOpening && status === "failed") onGetLogs(deploymentId)
+  }
+
   const onAction = (action: DeploymentAction, deploymentId: string) =>
     controlDeployment.mutate(
       { action, deploymentId },
@@ -195,13 +202,7 @@ function ServiceDeployments({
                     deployment={deployment}
                     isSelected={deployment.deploymentId === selectedId}
                     panelId={`${panelId}-${branch}`}
-                    onSelect={() =>
-                      setSelectedId((current) =>
-                        current === deployment.deploymentId
-                          ? null
-                          : deployment.deploymentId
-                      )
-                    }
+                    onSelect={() => onSelect(deployment)}
                   />
                 </li>
               ))}

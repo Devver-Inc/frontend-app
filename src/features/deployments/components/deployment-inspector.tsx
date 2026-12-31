@@ -37,7 +37,7 @@ export function DeploymentInspector({
   onAction,
   onDelete,
 }: DeploymentInspectorProps) {
-  const { deploymentId, branch, commit, status, stage, replaced, createdAt } =
+  const { deploymentId, branch, commit, status, error, replaced, createdAt } =
     deployment
   const name = getDeploymentName(deployment)
   // The URL of the branch follows its next deployments: better to share.
@@ -59,6 +59,11 @@ export function DeploymentInspector({
         </a>
       )}
 
+      {error && (
+        <p className="mb-4 font-medium break-words text-destructive">{error}</p>
+      )}
+      {status === "failed" && logs?.trim() && <Logs text={logs} />}
+
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
         <div>
           <dt className="mb-0.5 text-xs text-muted-foreground">Commit</dt>
@@ -79,12 +84,6 @@ export function DeploymentInspector({
           <dt className="mb-0.5 text-xs text-muted-foreground">Created</dt>
           <dd className="font-medium">{formatDateTime(createdAt)}</dd>
         </div>
-        {stage && (
-          <div>
-            <dt className="mb-0.5 text-xs text-muted-foreground">Failed at</dt>
-            <dd className="font-medium">{stage}</dd>
-          </div>
-        )}
         {replaced.length > 0 && (
           <div className="col-span-full">
             <dt className="mb-0.5 text-xs text-muted-foreground">
@@ -161,19 +160,25 @@ export function DeploymentInspector({
         />
       </div>
 
-      {logs !== undefined && (
+      {wasReady && logs !== undefined && (
         <div className="mt-4">
           {logs.trim() === "" ? (
             <p className="text-sm text-muted-foreground">
               No logs for this deployment yet.
             </p>
           ) : (
-            <pre className="max-h-80 overflow-auto rounded-lg bg-terminal p-3 font-mono text-xs leading-relaxed text-terminal-foreground">
-              {logs}
-            </pre>
+            <Logs text={logs} />
           )}
         </div>
       )}
     </div>
+  )
+}
+
+function Logs({ text }: { text: string }) {
+  return (
+    <pre className="mb-4 max-h-80 overflow-auto rounded-lg bg-terminal p-3 font-mono text-xs leading-relaxed text-terminal-foreground">
+      {text}
+    </pre>
   )
 }

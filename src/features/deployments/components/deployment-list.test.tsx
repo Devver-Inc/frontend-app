@@ -24,6 +24,7 @@ const deployment: Deployment = {
   commit: "01e556b788cf8e0fe88ebd1cbc6bf7c4e99e704a",
   status: "ready",
   stage: null,
+  error: null,
   url: "https://0f8fad5b-d9cb--api--p.preview.devver.app",
   branchUrl: "https://main--api--p.preview.devver.app",
   replaced: [],
@@ -50,6 +51,11 @@ it("marks the deployment that the URL of its branch serves", () => {
 
   renderCard({ branchUrl: null })
   expect(screen.queryByText("Current")).toBeNull()
+})
+
+it("says at which phase a deployment failed", () => {
+  renderCard({ status: "failed", stage: "install", url: null })
+  expect(screen.getByText(/^Failed at install, /)).toBeTruthy()
 })
 
 it("keeps the commits replaced by amends in the card, up to three", () => {
