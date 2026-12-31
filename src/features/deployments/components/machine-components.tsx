@@ -3,12 +3,10 @@ import { Section } from "@/components/common/section"
 import { StatusLabel } from "@/components/common/status"
 import type { ArgoCdApplication } from "@/features/deployments/types/deployment.types"
 import { getApplicationHealth } from "@/features/deployments/utils/deployment-status"
-import { DATABASE_LABELS } from "@/features/projects/utils/database-labels"
-import { capitalize } from "@/lib/utils/capitalize"
 
+// The project itself, then its services by name.
 const getComponentName = ({ type }: ArgoCdApplication): string =>
-  (DATABASE_LABELS as Record<string, string | undefined>)[type] ??
-  capitalize(type)
+  type === "application" ? "Project" : type
 
 function MachineComponent({ application }: { application: ArgoCdApplication }) {
   const health = getApplicationHealth(application)

@@ -20,8 +20,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { MemberPicker } from "@/features/members/components/member-picker"
 import { useMembers } from "@/features/members/hooks/use-members"
 import { CommentPermissionRadios } from "@/features/projects/components/comment-permission-radios"
-import { DatabaseConfigFields } from "@/features/projects/components/database-config-fields"
-import { ResourceSlider } from "@/features/projects/components/resource-slider"
+import { ProjectSizeSelect } from "@/features/projects/components/project-size-select"
 import { useCreateProject } from "@/features/projects/hooks/use-create-project"
 import { createProjectSchema } from "@/features/projects/schemas/project.schema"
 import type { CreateProjectValues } from "@/features/projects/types/project.types"
@@ -30,10 +29,9 @@ import { getFirstErrorMessage } from "@/lib/utils/form-errors"
 const DEFAULT_VALUES: CreateProjectValues = {
   name: "",
   description: "",
-  machineConfiguration: { cpuCores: 1, ram: 1 },
+  size: "s",
   teamMemberIds: [],
   commentPermission: "email_required",
-  databaseConfigurations: [],
 }
 
 function FormGroup({
@@ -73,13 +71,12 @@ export function CreateProjectDialog({
   const name = useWatch({ control: form.control, name: "name" })
 
   const onSubmit = form.handleSubmit(
-    ({ description, commentPermission, databaseConfigurations, ...input }) =>
+    ({ description, commentPermission, ...input }) =>
       createProject.mutate(
         {
           ...input,
           description: description || undefined,
           overlayAccessControl: { commentPermission },
-          ...(databaseConfigurations.length > 0 && { databaseConfigurations }),
         },
         {
           onSuccess: () => {
@@ -105,7 +102,7 @@ export function CreateProjectDialog({
           <SheetHeader>
             <SheetTitle>Create project</SheetTitle>
             <SheetDescription>
-              It gets its own machine, repositories, and previews.
+              It gets its own services and previews.
             </SheetDescription>
           </SheetHeader>
           <SheetBody className="space-y-5">
@@ -139,40 +136,20 @@ export function CreateProjectDialog({
               )}
             />
 
-            <FormGroup title="Machine">
-              <Controller
-                name="machineConfiguration.cpuCores"
-                control={form.control}
-                render={({ field }) => (
-                  <ResourceSlider
-                    id="project-cpu"
-                    label="CPU"
-                    unit="cores"
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-              <Controller
-                name="machineConfiguration.ram"
-                control={form.control}
-                render={({ field }) => (
-                  <ResourceSlider
-                    id="project-ram"
-                    label="Memory"
-                    unit="GB"
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-            </FormGroup>
-
             <FormGroup
-              title="Databases"
-              description="Available to every deployment. You can't add one later."
+              title="Size"
+              description="Shared by everything the project runs. You can change it later."
             >
-              <DatabaseConfigFields control={form.control} />
+              <Controller
+                name="size"
+                control={form.control}
+                render={({ field }) => (
+                  <ProjectSizeSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
             </FormGroup>
 
             <FormGroup title="Team">

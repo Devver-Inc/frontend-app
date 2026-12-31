@@ -11,16 +11,19 @@ const ERROR_MESSAGES: Record<string, string> = {
   CANNOT_TRANSFER_OWNERSHIP_TO_YOURSELF: "You already own this organization.",
   NEW_OWNER_MUST_BE_ADMINISTRATOR:
     "The new owner must be an administrator of this organization.",
-  DATABASE_NOT_ENABLED: "This database is not enabled for the project.",
-  DATABASE_INSTANCE_UNREACHABLE:
-    "The database is not reachable. Check that its pod is running.",
-  DATABASES_FETCH_FAILED: "The databases could not be listed. Try again.",
+  TOO_MANY_ORGANIZATIONS: "You reached the limit of organizations you can own.",
+  TOO_MANY_PROJECTS: "This organization reached its limit of projects.",
+  TOO_MANY_INVITATIONS:
+    "You reached the limit of invitations for today. Try again tomorrow.",
+  TOO_MANY_REQUESTS: "Too many requests. Wait a minute, then try again.",
+  INVALID_IMAGE: "This file is not a supported image.",
+  PROJECT_NAME_ALREADY_EXISTS:
+    "A project with this name already exists in this organization.",
+  PUSH_NOT_ALLOWED:
+    "Only administrators and developers of this project can do this.",
   PROJECT_ACCESS_DENIED: "You are not a member of this project.",
-  REPO_NOT_FOUND: "This repository no longer exists.",
   DEPLOYMENT_NOT_FOUND: "This deployment no longer exists.",
-  INVALID_REPO_NAME: "Use lowercase letters, numbers, and hyphens only.",
-  INVALID_BRANCH_NAME: "This branch name is not valid.",
-  INVALID_COMMIT_HASH: "Enter a commit hash of 7 to 40 characters.",
+  DEPLOYMENT_NOT_READY: "This deployment is not running yet.",
 }
 
 // NestJS error body: `message` is the error code, or the list of validation

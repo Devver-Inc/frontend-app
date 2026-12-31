@@ -1,30 +1,30 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { controlProcess } from "@/features/deployments/api/control-process"
+import { controlDeployment } from "@/features/deployments/api/control-deployment"
 import { deploymentKeys } from "@/features/deployments/api/deployment.keys"
-import type { ProcessAction } from "@/features/deployments/types/deployment.types"
+import type { DeploymentAction } from "@/features/deployments/types/deployment.types"
 import {
   requireOrganizationId,
   useCurrentOrganizationId,
 } from "@/features/organizations/hooks/use-current-organization-id"
 
-type ControlProcessInput = {
-  action: ProcessAction
-  name: string
+type ControlDeploymentInput = {
+  action: DeploymentAction
+  deploymentId: string
 }
 
-export const useControlProcess = (projectId: string) => {
+export const useControlDeployment = (projectId: string) => {
   const queryClient = useQueryClient()
   const organizationId = useCurrentOrganizationId()
 
   return useMutation({
-    mutationFn: ({ action, name }: ControlProcessInput) =>
-      controlProcess(
+    mutationFn: ({ action, deploymentId }: ControlDeploymentInput) =>
+      controlDeployment(
         requireOrganizationId(organizationId),
         projectId,
-        action,
-        name
+        deploymentId,
+        action
       ),
-    meta: { errorMessage: "Failed to control the process." },
+    meta: { errorMessage: "Failed to control the deployment." },
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: deploymentKeys.list(organizationId, projectId),

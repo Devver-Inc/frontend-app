@@ -1,6 +1,6 @@
 import type { z } from "zod"
 import type {
-  DATABASE_TYPES,
+  PROJECT_SIZES,
   createProjectSchema,
   overlayCommentPermissionSchema,
   projectSchema,
@@ -17,11 +17,7 @@ export type OverlayCommentPermission = z.infer<
   typeof overlayCommentPermissionSchema
 >
 
-export type MachineConfiguration = Project["machineConfiguration"]
-
-export type DatabaseType = (typeof DATABASE_TYPES)[number]
-
-export type DatabaseConfiguration = Project["databaseConfigurations"][number]
+export type ProjectSize = (typeof PROJECT_SIZES)[number]
 
 export type ProjectFilters = Pagination & {
   search?: string
@@ -36,14 +32,13 @@ export type ProjectSettingsValues = z.input<typeof projectSettingsSchema>
 export type CreateProjectInput = {
   name: string
   description?: string
-  machineConfiguration: MachineConfiguration
+  size: ProjectSize
   teamMemberIds: string[]
   overlayAccessControl: { commentPermission: OverlayCommentPermission }
-  databaseConfigurations?: CreateProjectValues["databaseConfigurations"]
 }
 
 export type UpdateProjectInput = {
   description?: string
-  machineConfiguration?: MachineConfiguration
-  overlayAccessControl?: { commentPermission?: OverlayCommentPermission }
+  size?: ProjectSize
+  overlayAccessControl?: { commentPermission: OverlayCommentPermission }
 }

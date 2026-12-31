@@ -4,8 +4,7 @@ import type { OverlayCommentPermission } from "@/features/projects/types/project
 import { cn } from "@/lib/utils/cn"
 
 type CommentPermissionRadiosProps = {
-  // Undefined on projects created before the overlay access control.
-  value: OverlayCommentPermission | undefined
+  value: OverlayCommentPermission
   onChange: (value: OverlayCommentPermission) => void
 }
 

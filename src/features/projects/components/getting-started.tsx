@@ -38,18 +38,14 @@ export function GettingStarted() {
       <ol className="stations" data-layout="route">
         <Step
           title="Create a project"
-          description="It gets its own machine, repositories, and previews."
+          description="It gets its own services and previews."
           isCurrent
         >
           <CreateProjectDialog />
         </Step>
         <Step
-          title="Push your code"
-          description="Add a repository, then push to it with git."
-        />
-        <Step
           title="Deploy a branch"
-          description="Each branch gets its own preview URL."
+          description="Use the Devver CLI from your code. Each branch gets its own preview URL."
         />
       </ol>
     </Section>

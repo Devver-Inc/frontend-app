@@ -7,20 +7,13 @@ import { UnsavedChangesBar } from "@/components/common/unsaved-changes-bar"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { CommentPermissionRadios } from "@/features/projects/components/comment-permission-radios"
-import { ResourceSlider } from "@/features/projects/components/resource-slider"
+import { ProjectSizeSelect } from "@/features/projects/components/project-size-select"
 import { useDeleteProject } from "@/features/projects/hooks/use-delete-project"
 import { useProjectSettingsForm } from "@/features/projects/hooks/use-project-settings-form"
 import type { Project } from "@/features/projects/types/project.types"
-import { RestoreProjectRow } from "@/features/deployments/components/restore-project-row"
 import { formatDate, formatDateTime } from "@/lib/utils/format-date"
 
-export function ProjectSettingsTab({
-  project,
-  isPodReady,
-}: {
-  project: Project
-  isPodReady: boolean
-}) {
+export function ProjectSettingsTab({ project }: { project: Project }) {
   const navigate = useNavigate()
   const { form, isDirty, isSaving, save } = useProjectSettingsForm(project)
   const deleteProject = useDeleteProject()
@@ -51,35 +44,17 @@ export function ProjectSettingsTab({
         />
       </SettingsRow>
 
-      <SettingsRow title="Machine">
-        <div className="space-y-5">
-          <Controller
-            name="machineConfiguration.cpuCores"
-            control={form.control}
-            render={({ field }) => (
-              <ResourceSlider
-                id="project-cpu"
-                label="CPU"
-                unit="cores"
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-          <Controller
-            name="machineConfiguration.ram"
-            control={form.control}
-            render={({ field }) => (
-              <ResourceSlider
-                id="project-ram"
-                label="Memory"
-                unit="GB"
-                value={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-        </div>
+      <SettingsRow
+        title="Size"
+        description="Shared by everything the project runs."
+      >
+        <Controller
+          name="size"
+          control={form.control}
+          render={({ field }) => (
+            <ProjectSizeSelect value={field.value} onChange={field.onChange} />
+          )}
+        />
       </SettingsRow>
 
       <SettingsRow
@@ -113,11 +88,9 @@ export function ProjectSettingsTab({
         </dl>
       </SettingsRow>
 
-      <RestoreProjectRow projectId={project.id} isPodReady={isPodReady} />
-
       <SettingsRow
         title="Delete project"
-        description="Removes its deployments, repositories, and comments for good."
+        description="Removes its services, code, deployments, and comments for good."
       >
         <ConfirmByNameDialog
           trigger={

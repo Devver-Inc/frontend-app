@@ -269,7 +269,7 @@
   }
 
   /*
-   * The transit-map grammar: a repository is a line, a deployed branch is a
+   * The transit-map grammar: a service is a line, a deployment is a
    * station. Vertical by default, horizontal once a lane has room.
    */
   .stations {

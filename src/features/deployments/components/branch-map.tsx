@@ -1,28 +1,25 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { GitFork, Rocket } from "lucide-react"
+import { Box } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
 import { DeploymentInspector } from "@/features/deployments/components/deployment-inspector"
-import { useControlProcess } from "@/features/deployments/hooks/use-control-process"
+import { useControlDeployment } from "@/features/deployments/hooks/use-control-deployment"
 import { useDeleteDeployment } from "@/features/deployments/hooks/use-delete-deployment"
 import { useDeploymentLogs } from "@/features/deployments/hooks/use-deployment-logs"
 import type {
   Deployment,
-  DeploymentLogs,
-  ProcessAction,
-  Repo,
+  DeploymentAction,
 } from "@/features/deployments/types/deployment.types"
 import {
-  getProcessLabel,
-  getProcessTone,
+  DEPLOYMENT_STATUS,
+  getDeploymentName,
 } from "@/features/deployments/utils/deployment-status"
 import { spring } from "@/lib/motion"
+import { formatRelativeDate } from "@/lib/utils/format-date"
 import { assignLineColors } from "@/lib/utils/line-color"
 import type { LineColor } from "@/lib/utils/line-color"
-import type { DeployPrefill } from "@/features/deployments/components/deploy-sheet"
 
-const PROCESS_TOASTS: Record<ProcessAction, string> = {
+const ACTION_TOASTS: Record<DeploymentAction, string> = {
   start: "Deployment started.",
   stop: "Deployment stopped.",
   restart: "Deployment restarted.",
@@ -36,9 +33,10 @@ type StationProps = {
 }
 
 function Station({ deployment, isSelected, panelId, onSelect }: StationProps) {
-  const { branch, process } = deployment
+  const name = getDeploymentName(deployment)
+  const { label, tone } = DEPLOYMENT_STATUS[deployment.status]
   return (
-    <li className="station" data-state={getProcessTone(process?.status)}>
+    <li className="station" data-state={tone}>
       <button
         type="button"
         className="station-stop cursor-pointer"
@@ -50,12 +48,12 @@ function Station({ deployment, isSelected, panelId, onSelect }: StationProps) {
         <span className="min-w-0">
           <span
             className="block truncate font-mono text-[.8125rem] leading-5 font-medium"
-            title={branch}
+            title={name}
           >
-            {branch}
+            {name}
           </span>
           <span className="block truncate text-xs text-muted-foreground">
-            {getProcessLabel(process?.status)}
+            {label}, {formatRelativeDate(deployment.createdAt)}
           </span>
         </span>
       </button>
@@ -65,30 +63,21 @@ function Station({ deployment, isSelected, panelId, onSelect }: StationProps) {
 
 type LaneProps = {
   projectId: string
-  repo: string
+  service: string
   line: LineColor | undefined
   deployments: Deployment[]
-  isPodReady: boolean
-  onDeploy: (prefill: DeployPrefill) => void
 }
 
-function Lane({
-  projectId,
-  repo,
-  line,
-  deployments,
-  isPodReady,
-  onDeploy,
-}: LaneProps) {
+function Lane({ projectId, service, line, deployments }: LaneProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [logs, setLogs] = useState<{
     deploymentId: string
-    lines: DeploymentLogs["logs"]
+    text: string
   } | null>(null)
   const deploymentLogs = useDeploymentLogs(projectId)
-  const controlProcess = useControlProcess(projectId)
+  const controlDeployment = useControlDeployment(projectId)
   const deleteDeployment = useDeleteDeployment(projectId)
-  const panelId = `lane-${repo}`
+  const panelId = `lane-${service}`
   const inspectorRef = useRef<HTMLDivElement>(null)
   const shouldReduceMotion = useReducedMotion()
 
@@ -99,13 +88,13 @@ function Lane({
 
   const onGetLogs = (deploymentId: string) =>
     deploymentLogs.mutate(deploymentId, {
-      onSuccess: ({ logs: lines }) => setLogs({ deploymentId, lines }),
+      onSuccess: (text) => setLogs({ deploymentId, text }),
     })
 
-  const onProcessAction = (action: ProcessAction, name: string) =>
-    controlProcess.mutate(
-      { action, name },
-      { onSuccess: () => toast.success(PROCESS_TOASTS[action]) }
+  const onAction = (action: DeploymentAction, deploymentId: string) =>
+    controlDeployment.mutate(
+      { action, deploymentId },
+      { onSuccess: () => toast.success(ACTION_TOASTS[action]) }
     )
 
   const onDelete = (deploymentId: string) =>
@@ -113,62 +102,40 @@ function Lane({
       onSuccess: () => toast.success("Deployment deleted."),
     })
 
-  const onRedeploy = (deployment: Deployment) =>
-    onDeploy({
-      repo: deployment.repo,
-      branch: deployment.branch,
-      serviceType: deployment.service.api ? "api" : "web",
-    })
-
   return (
     <section
       data-line={line}
-      aria-label={`${repo} repository`}
+      aria-label={`${service} service`}
       className="rounded-xl bg-card shadow-control ring-1 ring-border"
     >
-      <div className="flex items-center gap-2 py-2 pr-2 pl-4">
-        <GitFork
+      <div className="flex items-center gap-2 px-4 py-3">
+        <Box
           className="size-3.5 shrink-0 text-line"
           strokeWidth={2}
           aria-hidden
         />
-        <h3 className="min-w-0 flex-1 truncate font-medium">{repo}</h3>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!isPodReady}
-          onClick={() => onDeploy({ repo })}
-        >
-          <Rocket />
-          Deploy branch
-        </Button>
+        <h3 className="min-w-0 flex-1 truncate font-medium">{service}</h3>
       </div>
 
-      {deployments.length === 0 ? (
-        <p className="px-4 pb-4 text-muted-foreground">
-          No branch deployed from this repository yet.
-        </p>
-      ) : (
-        <div className="px-4 pb-3">
-          <ol className="stations" data-layout="map">
-            {deployments.map((deployment) => (
-              <Station
-                key={deployment.deploymentId}
-                deployment={deployment}
-                isSelected={deployment.deploymentId === selectedId}
-                panelId={panelId}
-                onSelect={() =>
-                  setSelectedId((current) =>
-                    current === deployment.deploymentId
-                      ? null
-                      : deployment.deploymentId
-                  )
-                }
-              />
-            ))}
-          </ol>
-        </div>
-      )}
+      <div className="px-4 pb-3">
+        <ol className="stations" data-layout="map">
+          {deployments.map((deployment) => (
+            <Station
+              key={deployment.deploymentId}
+              deployment={deployment}
+              isSelected={deployment.deploymentId === selectedId}
+              panelId={panelId}
+              onSelect={() =>
+                setSelectedId((current) =>
+                  current === deployment.deploymentId
+                    ? null
+                    : deployment.deploymentId
+                )
+              }
+            />
+          ))}
+        </ol>
+      </div>
 
       <div id={panelId}>
         <AnimatePresence initial={false}>
@@ -195,16 +162,14 @@ function Lane({
                   deployment={selected}
                   logs={
                     logs?.deploymentId === selected.deploymentId
-                      ? logs.lines
+                      ? logs.text
                       : undefined
                   }
                   isLogsPending={deploymentLogs.isPending}
-                  isProcessPending={controlProcess.isPending}
+                  isActionPending={controlDeployment.isPending}
                   isDeletePending={deleteDeployment.isPending}
-                  isPodReady={isPodReady}
                   onGetLogs={onGetLogs}
-                  onProcessAction={onProcessAction}
-                  onRedeploy={onRedeploy}
+                  onAction={onAction}
                   onDelete={onDelete}
                 />
               </div>
@@ -218,41 +183,27 @@ function Lane({
 
 type BranchMapProps = {
   projectId: string
-  repos: Repo[]
   deployments: Deployment[]
-  isPodReady: boolean
-  onDeploy: (prefill: DeployPrefill) => void
 }
 
-// Repositories are lines and deployed branches their stations.
-export function BranchMap({
-  projectId,
-  repos,
-  deployments,
-  isPodReady,
-  onDeploy,
-}: BranchMapProps) {
-  const names = [
-    ...new Set([
-      ...repos.map(({ name }) => name),
-      ...deployments.map(({ repo }) => repo),
-    ]),
+// Services are lines and their deployments the stations, latest first.
+export function BranchMap({ projectId, deployments }: BranchMapProps) {
+  const services = [
+    ...new Set(deployments.map(({ service }) => service)),
   ].sort()
-  const lines = assignLineColors(names)
+  const lines = assignLineColors(services)
 
   return (
     <div className="space-y-4">
-      {names.map((repo) => (
+      {services.map((service) => (
         <Lane
-          key={repo}
+          key={service}
           projectId={projectId}
-          repo={repo}
-          line={lines.get(repo)}
-          deployments={deployments.filter(
-            (deployment) => deployment.repo === repo
-          )}
-          isPodReady={isPodReady}
-          onDeploy={onDeploy}
+          service={service}
+          line={lines.get(service)}
+          deployments={deployments
+            .filter((deployment) => deployment.service === service)
+            .reverse()}
         />
       ))}
     </div>

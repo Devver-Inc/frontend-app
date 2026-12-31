@@ -72,7 +72,7 @@ export function ProjectList({
     ) : (
       <EmptyState
         title="No projects yet"
-        description="A project gives your team a machine, its repositories, and a preview for every branch."
+        description="A project runs your services and gives your team a preview for every branch."
       />
     )
   }

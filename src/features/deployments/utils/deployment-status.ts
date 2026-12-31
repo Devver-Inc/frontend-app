@@ -3,6 +3,7 @@ import type {
   ArgoCdApplication,
   ArgoCdStatus,
   Deployment,
+  DeploymentStatus,
 } from "@/features/deployments/types/deployment.types"
 
 type ProjectHealth = {
@@ -50,6 +51,13 @@ export const getProjectHealth = (
           tone: "busy",
         }
   }
+  if (healthStatus === "Degraded") {
+    return {
+      label: "Failing",
+      description: "A part of the project isn't running.",
+      tone: "danger",
+    }
+  }
   return {
     label: "Unknown state",
     description: `Health is ${healthStatus}, sync is ${syncStatus}.`,
@@ -75,29 +83,19 @@ export const getApplicationHealth = ({
   return { label: "Unknown state", tone: "idle" }
 }
 
-const TRANSIENT_STATUSES = new Set([
-  "launching",
-  "stopping",
-  "waiting restart",
-  "one-launch-status",
-])
-
-export const getProcessTone = (status: string | undefined): StatusTone => {
-  if (status === "online") return "live"
-  if (status === "errored") return "danger"
-  if (status && TRANSIENT_STATUSES.has(status)) return "busy"
-  return "idle"
+export const DEPLOYMENT_STATUS: Record<
+  DeploymentStatus,
+  Pick<ProjectHealth, "label" | "tone">
+> = {
+  preparing: { label: "Deploying", tone: "busy" },
+  ready: { label: "Ready", tone: "live" },
+  stopped: { label: "Stopped", tone: "idle" },
+  failed: { label: "Failed", tone: "danger" },
+  degraded: { label: "Not running", tone: "danger" },
 }
 
-// PM2 reports its states in lowercase, one of them as a compound word.
-export const getProcessLabel = (status: string | undefined): string => {
-  if (!status) return "No process"
-  if (status === "one-launch-status") return "Launching"
-  return status.charAt(0).toUpperCase() + status.slice(1)
-}
-
-export const getDeploymentService = ({ service }: Deployment) => {
-  if (service.web) return { name: "web" as const, ...service.web }
-  if (service.api) return { name: "api" as const, ...service.api }
-  return null
-}
+export const getDeploymentName = ({
+  displayName,
+  branch,
+  commit,
+}: Deployment): string => displayName ?? branch ?? commit.slice(0, 7)
