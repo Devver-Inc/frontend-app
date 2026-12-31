@@ -27,7 +27,7 @@ describe("getApplicationHealth", () => {
   })
 })
 
-it("groups by branch, with an amended deployment back to the front", () => {
+it("groups by branch, with an amended deployment moved to the end", () => {
   const deployment = (
     deploymentId: string,
     branch: string,
@@ -53,7 +53,7 @@ it("groups by branch, with an amended deployment back to the front", () => {
       items.map(({ deploymentId }) => deploymentId),
     ])
   ).toEqual([
-    ["main", ["old", "new"]],
+    ["main", ["new", "old"]],
     ["feat/login", ["login"]],
   ])
 })

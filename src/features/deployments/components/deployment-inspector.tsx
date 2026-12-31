@@ -90,7 +90,10 @@ export function DeploymentInspector({
               Replaced by amends
             </dt>
             <dd className="font-mono text-[.8125rem] text-muted-foreground">
-              {replaced.map(({ commit: old }) => old.slice(0, 7)).join(", ")}
+              {replaced
+                .map(({ commit: old }) => old.slice(0, 7))
+                .reverse()
+                .join(", ")}
             </dd>
           </div>
         )}

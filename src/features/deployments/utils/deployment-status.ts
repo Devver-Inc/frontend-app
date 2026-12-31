@@ -104,7 +104,8 @@ export const getDeploymentName = ({
 export const getDeployedAt = ({ replaced, createdAt }: Deployment): string =>
   replaced[0]?.replacedAt ?? createdAt
 
-// By branch, then latest first: an amended deployment moves back to the front.
+// The branch that moved last comes first. In a branch, oldest to latest: an
+// amended deployment moves to the end.
 export const groupByBranch = (deployments: Deployment[]) => {
   const latestFirst = [...deployments].sort((a, b) =>
     getDeployedAt(b).localeCompare(getDeployedAt(a))
@@ -112,7 +113,9 @@ export const groupByBranch = (deployments: Deployment[]) => {
   return [...new Set(latestFirst.map(({ branch }) => branch))].map(
     (branch) => ({
       branch,
-      items: latestFirst.filter((deployment) => deployment.branch === branch),
+      items: latestFirst
+        .filter((deployment) => deployment.branch === branch)
+        .reverse(),
     })
   )
 }

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { Box, GitBranch } from "lucide-react"
+import { Box, ChevronRight, GitBranch } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { StatusDot } from "@/components/common/status"
@@ -48,7 +48,7 @@ export function DeploymentCard({
 }: DeploymentCardProps) {
   const { displayName, commit, branchUrl, replaced, status, stage } = deployment
   const { label, tone } = DEPLOYMENT_STATUS[status]
-  const shown = replaced.slice(0, MAX_REPLACED)
+  const shown = replaced.slice(0, MAX_REPLACED).reverse()
   const hiddenCount = replaced.length - shown.length
 
   return (
@@ -62,12 +62,31 @@ export function DeploymentCard({
         isSelected && "ring-2 ring-line hover:ring-line"
       )}
     >
+      {hiddenCount > 0 && (
+        <span className="self-center pr-3 text-xs text-muted-foreground">
+          +{hiddenCount} more
+        </span>
+      )}
+      {shown.map(({ commit: oldCommit, replacedAt }) => (
+        <span
+          key={replacedAt}
+          className="block min-w-24 text-xs text-muted-foreground"
+        >
+          <span className="flex h-4 items-center">
+            <span className="size-2 shrink-0 rounded-full border border-dashed border-muted-foreground" />
+            <AmendTrack />
+          </span>
+          <s className="mt-1.5 block font-mono leading-5">
+            {oldCommit.slice(0, 7)}
+          </s>
+          <span className="block pr-3">Replaced</span>
+        </span>
+      ))}
       <span className="block min-w-32">
         <span className="flex h-4 items-center">
           <StatusDot tone={tone} className="size-3" />
-          {shown.length > 0 && <AmendTrack />}
         </span>
-        <span className="mt-1.5 flex items-center gap-1.5 pr-3">
+        <span className="mt-1.5 flex items-center gap-1.5">
           <span
             className={cn(
               "max-w-40 truncate font-medium",
@@ -78,42 +97,27 @@ export function DeploymentCard({
           </span>
           {branchUrl && <Badge variant="secondary">Current</Badge>}
         </span>
-        <span className="block pr-3 text-xs text-muted-foreground">
+        <span className="block text-xs text-muted-foreground">
           {stage ? `${label} at ${stage}` : label},{" "}
           {formatRelativeDate(getDeployedAt(deployment))}
         </span>
       </span>
-      {shown.map(({ commit: oldCommit, replacedAt }, index) => (
-        <span
-          key={replacedAt}
-          className="block min-w-24 text-xs text-muted-foreground"
-        >
-          <span className="flex h-4 items-center">
-            <span className="size-2 shrink-0 rounded-full border border-dashed border-muted-foreground" />
-            {index < shown.length - 1 && <AmendTrack />}
-          </span>
-          <s className="mt-1.5 block font-mono leading-5">
-            {oldCommit.slice(0, 7)}
-          </s>
-          <span className="block pr-3">Replaced</span>
-        </span>
-      ))}
-      {hiddenCount > 0 && (
-        <span className="self-center text-xs text-muted-foreground">
-          +{hiddenCount} more
-        </span>
-      )}
     </button>
   )
 }
 
 function AmendTrack() {
   return (
-    <span
-      aria-hidden
-      className="mx-1 flex-1 border-t border-dashed border-muted-foreground"
-    />
+    <span aria-hidden className="mx-1 flex flex-1 items-center">
+      <span className="flex-1 border-t border-dashed border-muted-foreground" />
+      <ChevronRight className="-ml-1.5 size-3" />
+    </span>
   )
+}
+
+// Outside of the component, so that it runs on mount only.
+const scrollToLatest = (list: HTMLOListElement | null) => {
+  if (list) list.scrollLeft = list.scrollWidth
 }
 
 type ServiceDeploymentsProps = {
@@ -192,7 +196,7 @@ function ServiceDeployments({
               <span className="truncate">{branch ?? "No branch"}</span>
             </h3>
             {/* The padding keeps the rings of the cards off the clipping edge. */}
-            <ol className="-mx-1 flex overflow-x-auto p-1">
+            <ol ref={scrollToLatest} className="-mx-1 flex overflow-x-auto p-1">
               {items.map((deployment) => (
                 <li
                   key={deployment.deploymentId}
