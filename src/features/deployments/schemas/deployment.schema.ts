@@ -12,10 +12,16 @@ export const deploymentSchema = z.object({
   status: z.enum(["preparing", "ready", "stopped", "failed", "degraded"]),
   // The phase that failed.
   stage: z.string().nullable(),
+  // Why it failed.
+  error: z.string().nullable(),
   // Null unless ready, and always for a worker.
   url: z.string().nullable(),
   // Set only on the deployment that the URL of its branch serves.
   branchUrl: z.string().nullable(),
+  // The commits that amends took offline, latest first.
+  replaced: z.array(
+    z.object({ commit: z.string(), replacedAt: z.iso.datetime() })
+  ),
   createdAt: z.iso.datetime(),
 })
 

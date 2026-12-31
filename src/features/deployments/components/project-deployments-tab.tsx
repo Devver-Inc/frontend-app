@@ -1,7 +1,7 @@
 import { EmptyState } from "@/components/common/empty-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { BranchMap } from "@/features/deployments/components/branch-map"
+import { DeploymentList } from "@/features/deployments/components/deployment-list"
 import { MachineComponents } from "@/features/deployments/components/machine-components"
 import { useProjectDeployments } from "@/features/deployments/hooks/use-project-deployments"
 import type { ArgoCdApplication } from "@/features/deployments/types/deployment.types"
@@ -39,7 +39,7 @@ function DeploymentsContent({ projectId }: { projectId: string }) {
     )
   }
 
-  return <BranchMap projectId={projectId} deployments={deployments.data} />
+  return <DeploymentList projectId={projectId} deployments={deployments.data} />
 }
 
 type ProjectDeploymentsTabProps = {

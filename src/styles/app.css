@@ -268,10 +268,7 @@
     pointer-events: none;
   }
 
-  /*
-   * The transit-map grammar: a service is a line, a deployment is a
-   * station. Vertical by default, horizontal once a lane has room.
-   */
+  /* Steps along a line. */
   .stations {
     --dot: 0.6875rem;
     --track: 0.125rem;
@@ -290,10 +287,6 @@
     --dot-ink: var(--line);
     position: relative;
     min-width: 0;
-  }
-
-  .station[data-state="danger"] {
-    --dot-ink: var(--danger);
   }
 
   .station::before {
@@ -344,22 +337,8 @@
       border-color 180ms ease;
   }
 
-  .station:is([data-state="live"], [data-state="danger"]) .station-dot {
-    background: var(--dot-ink);
-  }
-
-  .station[data-state="busy"] .station-dot {
-    animation: station-arrival 1.4s ease-in-out infinite;
-  }
-
   .station-stop:hover .station-dot {
     transform: scale(1.18);
-  }
-
-  .station-stop[aria-expanded="true"] .station-dot {
-    box-shadow:
-      0 0 0 0.1875rem var(--card),
-      0 0 0 0.3125rem var(--dot-ink);
   }
 
   .station-stop:active .station-dot {
@@ -369,44 +348,6 @@
   .station-stop:focus-visible .station-dot {
     outline: 2px solid var(--ring);
     outline-offset: 4px;
-  }
-
-  @media (min-width: 40rem) {
-    .stations[data-layout="map"] {
-      --nudge: 0rem;
-      flex-direction: row;
-      overflow-x: auto;
-      scrollbar-width: none;
-      /* Keeps the focus ring and the selected dot off the clipping edge. */
-      padding-inline: 0.375rem;
-      margin-inline: -0.375rem;
-    }
-
-    .stations[data-layout="map"] .station {
-      flex: 0 0 11rem;
-    }
-
-    .stations[data-layout="map"] .station::before {
-      inset-block: auto;
-      inset-inline: 0;
-      top: calc(var(--centre) - var(--track) / 2);
-      width: auto;
-      height: var(--track);
-    }
-
-    .stations[data-layout="map"] .station:first-child::before {
-      left: calc(var(--dot) / 2);
-    }
-
-    .stations[data-layout="map"] .station:last-child::before {
-      background: linear-gradient(to right, var(--line) 3rem, transparent);
-    }
-
-    .stations[data-layout="map"] .station-stop {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 0.625rem;
-      padding-right: 1rem;
-    }
   }
 
   /* The phases of a deployment: the same line, travelled live. */
@@ -470,11 +411,7 @@
     transform: none;
   }
 
-  :is(
-    .station[data-state="busy"],
-    .stations[data-layout="route"] [data-phase="active"]
-  )
-    .station-dot {
+  .stations[data-layout="route"] [data-phase="active"] .station-dot {
     animation: none;
     background: color-mix(in srgb, var(--line) 40%, var(--card));
   }

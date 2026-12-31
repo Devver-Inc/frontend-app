@@ -8,16 +8,12 @@ import {
 } from "lucide-react"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { CopyButton } from "@/components/common/copy-button"
-import { StatusLabel } from "@/components/common/status"
 import { Button } from "@/components/ui/button"
 import type {
   Deployment,
   DeploymentAction,
 } from "@/features/deployments/types/deployment.types"
-import {
-  DEPLOYMENT_STATUS,
-  getDeploymentName,
-} from "@/features/deployments/utils/deployment-status"
+import { getDeploymentName } from "@/features/deployments/utils/deployment-status"
 import { formatDateTime } from "@/lib/utils/format-date"
 
 type DeploymentInspectorProps = {
@@ -41,10 +37,9 @@ export function DeploymentInspector({
   onAction,
   onDelete,
 }: DeploymentInspectorProps) {
-  const { deploymentId, service, branch, commit, status, stage, createdAt } =
+  const { deploymentId, branch, commit, status, error, replaced, createdAt } =
     deployment
   const name = getDeploymentName(deployment)
-  const { label, tone } = DEPLOYMENT_STATUS[status]
   // The URL of the branch follows its next deployments: better to share.
   const previewUrl = deployment.url && (deployment.branchUrl ?? deployment.url)
   // The API controls a deployment once it has been ready.
@@ -52,31 +47,24 @@ export function DeploymentInspector({
 
   return (
     <div className="p-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
-          <h3 className="font-mono text-[.8125rem] leading-5 font-medium break-words">
-            {name}
-          </h3>
-          <StatusLabel tone={tone} className="mt-0.5 text-xs">
-            {label}
-          </StatusLabel>
-        </div>
-        {previewUrl && (
-          <Button size="sm" variant="outline" asChild>
-            <a
-              href={previewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open ${service} ${name} deployment`}
-            >
-              <ExternalLink />
-              Open preview
-            </a>
-          </Button>
-        )}
-      </div>
+      {previewUrl && (
+        <a
+          href={previewUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mb-4 flex max-w-full items-center gap-1.5 font-medium text-primary hover:underline"
+        >
+          <span className="truncate">{new URL(previewUrl).host}</span>
+          <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+        </a>
+      )}
 
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+      {error && (
+        <p className="mb-4 font-medium break-words text-destructive">{error}</p>
+      )}
+      {status === "failed" && logs?.trim() && <Logs text={logs} />}
+
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
         <div>
           <dt className="mb-0.5 text-xs text-muted-foreground">Commit</dt>
           <dd className="flex h-5 items-center gap-1 font-mono text-[.8125rem] font-medium">
@@ -96,10 +84,17 @@ export function DeploymentInspector({
           <dt className="mb-0.5 text-xs text-muted-foreground">Created</dt>
           <dd className="font-medium">{formatDateTime(createdAt)}</dd>
         </div>
-        {stage && (
-          <div>
-            <dt className="mb-0.5 text-xs text-muted-foreground">Failed at</dt>
-            <dd className="font-medium">{stage}</dd>
+        {replaced.length > 0 && (
+          <div className="col-span-full">
+            <dt className="mb-0.5 text-xs text-muted-foreground">
+              Replaced by amends
+            </dt>
+            <dd className="font-mono text-[.8125rem] text-muted-foreground">
+              {replaced
+                .map(({ commit: old }) => old.slice(0, 7))
+                .reverse()
+                .join(", ")}
+            </dd>
           </div>
         )}
       </dl>
@@ -168,19 +163,25 @@ export function DeploymentInspector({
         />
       </div>
 
-      {logs !== undefined && (
+      {wasReady && logs !== undefined && (
         <div className="mt-4">
           {logs.trim() === "" ? (
             <p className="text-sm text-muted-foreground">
               No logs for this deployment yet.
             </p>
           ) : (
-            <pre className="max-h-80 overflow-auto rounded-lg bg-terminal p-3 font-mono text-xs leading-relaxed text-terminal-foreground">
-              {logs}
-            </pre>
+            <Logs text={logs} />
           )}
         </div>
       )}
     </div>
+  )
+}
+
+function Logs({ text }: { text: string }) {
+  return (
+    <pre className="mb-4 max-h-80 overflow-auto rounded-lg bg-terminal p-3 font-mono text-xs leading-relaxed text-terminal-foreground">
+      {text}
+    </pre>
   )
 }
