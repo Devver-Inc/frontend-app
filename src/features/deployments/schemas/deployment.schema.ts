@@ -16,6 +16,10 @@ export const deploymentSchema = z.object({
   url: z.string().nullable(),
   // Set only on the deployment that the URL of its branch serves.
   branchUrl: z.string().nullable(),
+  // The commits that amends took offline, latest first.
+  replaced: z.array(
+    z.object({ commit: z.string(), replacedAt: z.iso.datetime() })
+  ),
   createdAt: z.iso.datetime(),
 })
 

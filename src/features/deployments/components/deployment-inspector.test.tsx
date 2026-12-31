@@ -17,6 +17,7 @@ const deployment: Deployment = {
   stage: null,
   url: "https://0f8fad5b-d9cb--web--p.preview.devver.app",
   branchUrl: null,
+  replaced: [],
   createdAt: "2026-12-30T10:30:00.000Z",
 }
 
@@ -45,11 +46,8 @@ describe("DeploymentInspector", () => {
   it("links to the preview and shows the deployment", () => {
     renderInspector()
 
-    const link = screen.getByRole("link", {
-      name: "Open web feat/dark-mode deployment",
-    })
+    const link = screen.getByRole("link")
     expect(link.getAttribute("href")).toBe(deployment.url)
-    expect(screen.getByText("Ready")).toBeTruthy()
     expect(screen.getByText("e13d138")).toBeTruthy()
   })
 

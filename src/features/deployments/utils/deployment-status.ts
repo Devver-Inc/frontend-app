@@ -88,10 +88,10 @@ export const DEPLOYMENT_STATUS: Record<
   Pick<ProjectHealth, "label" | "tone">
 > = {
   preparing: { label: "Deploying", tone: "busy" },
-  ready: { label: "Ready", tone: "live" },
+  ready: { label: "Online", tone: "live" },
   stopped: { label: "Stopped", tone: "idle" },
   failed: { label: "Failed", tone: "danger" },
-  degraded: { label: "Not running", tone: "danger" },
+  degraded: { label: "Offline", tone: "danger" },
 }
 
 export const getDeploymentName = ({
@@ -99,3 +99,20 @@ export const getDeploymentName = ({
   branch,
   commit,
 }: Deployment): string => displayName ?? branch ?? commit.slice(0, 7)
+
+// An amend keeps the deployment, so its creation date too.
+export const getDeployedAt = ({ replaced, createdAt }: Deployment): string =>
+  replaced[0]?.replacedAt ?? createdAt
+
+// By branch, then latest first: an amended deployment moves back to the front.
+export const groupByBranch = (deployments: Deployment[]) => {
+  const latestFirst = [...deployments].sort((a, b) =>
+    getDeployedAt(b).localeCompare(getDeployedAt(a))
+  )
+  return [...new Set(latestFirst.map(({ branch }) => branch))].map(
+    (branch) => ({
+      branch,
+      items: latestFirst.filter((deployment) => deployment.branch === branch),
+    })
+  )
+}
