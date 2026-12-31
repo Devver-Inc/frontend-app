@@ -7,35 +7,22 @@ import { RowList } from "@/components/common/row-list"
 import { SearchInput } from "@/components/common/search-input"
 import { Section } from "@/components/common/section"
 import { Button } from "@/components/ui/button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { CommentItem } from "@/features/comments/components/comment-item"
 import { useCreateProjectComment } from "@/features/comments/hooks/use-create-project-comment"
 import { useProjectComments } from "@/features/comments/hooks/use-project-comments"
 import { createCommentSchema } from "@/features/comments/schemas/comment.schema"
-import { useProjectRepos } from "@/features/deployments/hooks/use-project-repos"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
 const SEARCH_DEBOUNCE_MS = 300
-const ALL_REPOSITORIES = "all"
 
 export function ProjectCommentsTab({ projectId }: { projectId: string }) {
   const [search, setSearch] = useState("")
-  const [repo, setRepo] = useState(ALL_REPOSITORIES)
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS)
-  const isFiltered = search.trim() !== "" || repo !== ALL_REPOSITORIES
 
-  const { data: repos = [] } = useProjectRepos(projectId)
   const { data: comments } = useProjectComments(projectId, {
     pageSize: 50,
     search: debouncedSearch.trim() || undefined,
-    repo: repo === ALL_REPOSITORIES ? undefined : repo,
   })
   const createComment = useCreateProjectComment(projectId)
   const form = useForm({
@@ -81,29 +68,12 @@ export function ProjectCommentsTab({ projectId }: { projectId: string }) {
         </div>
       </form>
 
-      <div className="flex flex-wrap items-center gap-3 pt-4">
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Search comments"
-          className="min-w-48 flex-1"
-        />
-        {repos.length > 0 && (
-          <Select value={repo} onValueChange={setRepo}>
-            <SelectTrigger aria-label="Filter by repository" className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_REPOSITORIES}>All repositories</SelectItem>
-              {repos.map(({ id, name }) => (
-                <SelectItem key={id} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </div>
+      <SearchInput
+        value={search}
+        onChange={setSearch}
+        placeholder="Search comments"
+        className="mt-4"
+      />
 
       {comments?.data.length ? (
         <>
@@ -119,9 +89,9 @@ export function ProjectCommentsTab({ projectId }: { projectId: string }) {
             </p>
           )}
         </>
-      ) : comments && isFiltered ? (
+      ) : comments && search.trim() !== "" ? (
         <p className="py-4 text-sm text-muted-foreground">
-          No comment matches these filters.
+          No comment matches this search.
         </p>
       ) : (
         comments && (

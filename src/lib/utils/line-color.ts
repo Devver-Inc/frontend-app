@@ -9,7 +9,7 @@ export const LINE_COLORS = [
 
 export type LineColor = (typeof LINE_COLORS)[number]
 
-// Lines are handed out in order: two repositories can then only share a colour
+// Lines are handed out in order: two services can then only share a colour
 // past the sixth one.
 export const assignLineColors = (names: string[]): Map<string, LineColor> =>
   new Map(

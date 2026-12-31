@@ -1,23 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { Rocket } from "lucide-react"
-import { useState } from "react"
 import { z } from "zod"
 import { Monogram } from "@/components/common/monogram"
 import { PageHeader } from "@/components/common/page-header"
-import { Button } from "@/components/ui/button"
 import { ProjectCommentsTab } from "@/features/comments/components/project-comments-tab"
 import { projectCommentsQueryOptions } from "@/features/comments/hooks/use-project-comments"
-import { DeploySheet } from "@/features/deployments/components/deploy-sheet"
-import type { DeployPrefill } from "@/features/deployments/components/deploy-sheet"
-import { ProjectDatabasesTab } from "@/features/deployments/components/project-databases-tab"
 import { ProjectDeploymentsTab } from "@/features/deployments/components/project-deployments-tab"
-import { ProjectRepositoriesTab } from "@/features/deployments/components/project-repositories-tab"
 import { ProjectStatus } from "@/features/deployments/components/project-status"
 import { useArgoCdStatusStream } from "@/features/deployments/hooks/use-argocd-status-stream"
-import {
-  projectReposQueryOptions,
-  useProjectRepos,
-} from "@/features/deployments/hooks/use-project-repos"
+import { projectDeploymentsQueryOptions } from "@/features/deployments/hooks/use-project-deployments"
 import { membersQueryOptions } from "@/features/members/hooks/use-members"
 import {
   ProjectDetailsSkeleton,
@@ -67,7 +57,7 @@ export const Route = createFileRoute(
       )
       .catch(ignoreError)
     void queryClient
-      .query(projectReposQueryOptions(currentOrganizationId, projectId))
+      .query(projectDeploymentsQueryOptions(currentOrganizationId, projectId))
       .catch(ignoreError)
   },
   component: ProjectPage,
@@ -103,19 +93,6 @@ type ProjectDetailsProps = {
 
 function ProjectDetails({ project, argoCdStatus }: ProjectDetailsProps) {
   const { tab = "deployments" } = Route.useSearch()
-  const { data: repos = [] } = useProjectRepos(project.id)
-  const [deployPanel, setDeployPanel] = useState<{
-    isOpen: boolean
-    prefill: DeployPrefill
-  }>({ isOpen: false, prefill: {} })
-
-  const isPodReady = argoCdStatus.status?.podReady === true
-  const engines = project.databaseConfigurations
-    .filter(({ enabled }) => enabled)
-    .map(({ type }) => type)
-
-  const openDeployPanel = (prefill: DeployPrefill = {}) =>
-    setDeployPanel({ isOpen: true, prefill })
 
   return (
     <>
@@ -128,56 +105,18 @@ function ProjectDetails({ project, argoCdStatus }: ProjectDetailsProps) {
             isConnected={argoCdStatus.isConnected}
           />
         }
-        actions={
-          <Button
-            disabled={!isPodReady || repos.length === 0}
-            onClick={() => openDeployPanel()}
-          >
-            <Rocket />
-            Deploy
-          </Button>
-        }
       />
       <ProjectTabs projectId={project.id} current={tab} />
 
       {tab === "deployments" && (
         <ProjectDeploymentsTab
           projectId={project.id}
-          isPodReady={isPodReady}
           applications={argoCdStatus.status?.applications ?? []}
-          onDeploy={openDeployPanel}
-        />
-      )}
-      {tab === "repositories" && (
-        <ProjectRepositoriesTab
-          projectId={project.id}
-          isPodReady={isPodReady}
-        />
-      )}
-      {tab === "databases" && (
-        <ProjectDatabasesTab
-          projectId={project.id}
-          configurations={project.databaseConfigurations}
-          isPodReady={isPodReady}
         />
       )}
       {tab === "comments" && <ProjectCommentsTab projectId={project.id} />}
       {tab === "team" && <ProjectTeamTab project={project} />}
-      {tab === "settings" && (
-        <ProjectSettingsTab project={project} isPodReady={isPodReady} />
-      )}
-
-      <DeploySheet
-        projectId={project.id}
-        repos={repos}
-        engines={engines}
-        isPodReady={isPodReady}
-        isOpen={deployPanel.isOpen}
-        prefill={deployPanel.prefill}
-        onOpenChange={(isOpen) =>
-          setDeployPanel((panel) => ({ ...panel, isOpen }))
-        }
-      />
+      {tab === "settings" && <ProjectSettingsTab project={project} />}
     </>
   )
 }

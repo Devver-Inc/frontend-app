@@ -14,14 +14,7 @@ export const projectDeploymentsQueryOptions = (
       : skipToken,
   })
 
-// The deploy agent only answers once the project pod is ready.
-export const useProjectDeployments = (
-  projectId: string,
-  isPodReady: boolean
-) => {
+export const useProjectDeployments = (projectId: string) => {
   const organizationId = useCurrentOrganizationId()
-  return useQuery({
-    ...projectDeploymentsQueryOptions(organizationId, projectId),
-    enabled: isPodReady,
-  })
+  return useQuery(projectDeploymentsQueryOptions(organizationId, projectId))
 }

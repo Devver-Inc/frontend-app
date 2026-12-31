@@ -3,7 +3,6 @@ import {
   FileText,
   Play,
   RotateCw,
-  Rocket,
   Square,
   Trash2,
 } from "lucide-react"
@@ -13,28 +12,22 @@ import { StatusLabel } from "@/components/common/status"
 import { Button } from "@/components/ui/button"
 import type {
   Deployment,
-  DeploymentLogs,
-  ProcessAction,
+  DeploymentAction,
 } from "@/features/deployments/types/deployment.types"
 import {
-  getDeploymentService,
-  getProcessLabel,
-  getProcessTone,
+  DEPLOYMENT_STATUS,
+  getDeploymentName,
 } from "@/features/deployments/utils/deployment-status"
-import { formatBytes } from "@/lib/utils/format-bytes"
-
-const MAX_LOG_LINES = 100
+import { formatDateTime } from "@/lib/utils/format-date"
 
 type DeploymentInspectorProps = {
   deployment: Deployment
-  logs?: DeploymentLogs["logs"]
+  logs?: string
   isLogsPending: boolean
-  isProcessPending: boolean
+  isActionPending: boolean
   isDeletePending: boolean
-  isPodReady: boolean
   onGetLogs: (deploymentId: string) => void
-  onProcessAction: (action: ProcessAction, name: string) => void
-  onRedeploy: (deployment: Deployment) => void
+  onAction: (action: DeploymentAction, deploymentId: string) => void
   onDelete: (deploymentId: string) => void
 }
 
@@ -42,39 +35,39 @@ export function DeploymentInspector({
   deployment,
   logs,
   isLogsPending,
-  isProcessPending,
+  isActionPending,
   isDeletePending,
-  isPodReady,
   onGetLogs,
-  onProcessAction,
-  onRedeploy,
+  onAction,
   onDelete,
 }: DeploymentInspectorProps) {
-  const { deploymentId, repo, branch, commit, process } = deployment
-  const service = getDeploymentService(deployment)
-  const isOnline = process?.status === "online"
+  const { deploymentId, service, branch, commit, status, stage, createdAt } =
+    deployment
+  const name = getDeploymentName(deployment)
+  const { label, tone } = DEPLOYMENT_STATUS[status]
+  // The URL of the branch follows its next deployments: better to share.
+  const previewUrl = deployment.url && (deployment.branchUrl ?? deployment.url)
+  // The API controls a deployment once it has been ready.
+  const wasReady = status !== "preparing" && status !== "failed"
 
   return (
     <div className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h3 className="font-mono text-[.8125rem] leading-5 font-medium break-words">
-            {branch}
+            {name}
           </h3>
-          <StatusLabel
-            tone={getProcessTone(process?.status)}
-            className="mt-0.5 text-xs"
-          >
-            {getProcessLabel(process?.status)}
+          <StatusLabel tone={tone} className="mt-0.5 text-xs">
+            {label}
           </StatusLabel>
         </div>
-        {service && (
+        {previewUrl && (
           <Button size="sm" variant="outline" asChild>
             <a
-              href={service.url}
+              href={previewUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Open ${repo} ${branch} deployment`}
+              aria-label={`Open ${service} ${name} deployment`}
             >
               <ExternalLink />
               Open preview
@@ -91,121 +84,99 @@ export function DeploymentInspector({
             <CopyButton value={commit} label="Copy commit hash" />
           </dd>
         </div>
-        {service && (
-          <div>
-            <dt className="mb-0.5 text-xs text-muted-foreground">Service</dt>
-            <dd className="font-medium">
-              {service.name === "web" ? "Website" : "API"} on port{" "}
-              {service.port}
+        {branch && (
+          <div className="min-w-0">
+            <dt className="mb-0.5 text-xs text-muted-foreground">Branch</dt>
+            <dd className="truncate font-medium" title={branch}>
+              {branch}
             </dd>
           </div>
         )}
-        {process && (
-          <>
-            <div>
-              <dt className="mb-0.5 text-xs text-muted-foreground">CPU</dt>
-              <dd className="font-medium">{process.cpu}%</dd>
-            </div>
-            <div>
-              <dt className="mb-0.5 text-xs text-muted-foreground">Memory</dt>
-              <dd className="font-medium">{formatBytes(process.memory)}</dd>
-            </div>
-          </>
+        <div>
+          <dt className="mb-0.5 text-xs text-muted-foreground">Created</dt>
+          <dd className="font-medium">{formatDateTime(createdAt)}</dd>
+        </div>
+        {stage && (
+          <div>
+            <dt className="mb-0.5 text-xs text-muted-foreground">Failed at</dt>
+            <dd className="font-medium">{stage}</dd>
+          </div>
         )}
       </dl>
 
-      {!isPodReady && (
-        <p className="mt-4 text-muted-foreground">
-          These actions come back once the machine is ready.
-        </p>
-      )}
-
       <div className="mt-4 flex flex-wrap gap-1.5">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={isLogsPending || !isPodReady}
-          onClick={() => onGetLogs(deploymentId)}
-        >
-          <FileText />
-          {isLogsPending ? "Loading…" : "Logs"}
-        </Button>
-        {process &&
-          (isOnline ? (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={isProcessPending || !isPodReady}
-                onClick={() => onProcessAction("restart", process.name)}
-              >
-                <RotateCw />
-                Restart
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={isProcessPending || !isPodReady}
-                onClick={() => onProcessAction("stop", process.name)}
-              >
-                <Square />
-                Stop
-              </Button>
-            </>
-          ) : (
+        {wasReady && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isLogsPending}
+            onClick={() => onGetLogs(deploymentId)}
+          >
+            <FileText />
+            {isLogsPending ? "Loading…" : "Logs"}
+          </Button>
+        )}
+        {status === "stopped" && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isActionPending}
+            onClick={() => onAction("start", deploymentId)}
+          >
+            <Play />
+            Start
+          </Button>
+        )}
+        {(status === "ready" || status === "degraded") && (
+          <>
             <Button
               variant="outline"
               size="sm"
-              disabled={isProcessPending || !isPodReady}
-              onClick={() => onProcessAction("start", process.name)}
+              disabled={isActionPending}
+              onClick={() => onAction("restart", deploymentId)}
             >
-              <Play />
-              Start
+              <RotateCw />
+              Restart
             </Button>
-          ))}
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!isPodReady}
-          onClick={() => onRedeploy(deployment)}
-        >
-          <Rocket />
-          Deploy again
-        </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isActionPending}
+              onClick={() => onAction("stop", deploymentId)}
+            >
+              <Square />
+              Stop
+            </Button>
+          </>
+        )}
         <ConfirmDialog
           trigger={
             <Button
               variant="ghost"
               size="sm"
-              disabled={isDeletePending || !isPodReady}
+              disabled={isDeletePending}
               className="sm:ml-auto"
             >
               <Trash2 />
               Delete
             </Button>
           }
-          title={`Delete ${branch}?`}
+          title={`Delete ${name}?`}
           description="Its preview stops and the URL goes offline. The code stays in the repository."
           actionLabel="Delete deployment"
           onConfirm={() => onDelete(deploymentId)}
         />
       </div>
 
-      {logs && (
+      {logs !== undefined && (
         <div className="mt-4">
-          {logs.length === 0 ? (
+          {logs.trim() === "" ? (
             <p className="text-sm text-muted-foreground">
               No logs for this deployment yet.
             </p>
           ) : (
             <pre className="max-h-80 overflow-auto rounded-lg bg-terminal p-3 font-mono text-xs leading-relaxed text-terminal-foreground">
-              {logs
-                .slice(-MAX_LOG_LINES)
-                .map(
-                  ({ timestamp, service: origin, level, message }) =>
-                    `[${timestamp}] [${origin}] [${level}] ${message}`
-                )
-                .join("\n")}
+              {logs}
             </pre>
           )}
         </div>

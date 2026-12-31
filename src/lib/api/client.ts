@@ -79,7 +79,9 @@ const createMethod = (method: string): ApiMethod =>
   ) => {
     const response = await send(method, path, options)
     if (!response.ok) throw await ApiError.fromResponse(response)
-    return schema ? schema.parse(await response.json()) : undefined
+    if (!schema) return undefined
+    const isText = response.headers.get("Content-Type")?.startsWith("text/")
+    return schema.parse(await (isText ? response.text() : response.json()))
   }) as ApiMethod
 
 export const api = {

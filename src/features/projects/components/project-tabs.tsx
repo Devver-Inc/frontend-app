@@ -6,8 +6,6 @@ import { cn } from "@/lib/utils/cn"
 
 export const PROJECT_TABS = [
   "deployments",
-  "repositories",
-  "databases",
   "comments",
   "team",
   "settings",
@@ -17,8 +15,6 @@ export type ProjectTab = (typeof PROJECT_TABS)[number]
 
 const TAB_LABELS: Record<ProjectTab, string> = {
   deployments: "Deployments",
-  repositories: "Repositories",
-  databases: "Databases",
   comments: "Comments",
   team: "Team",
   settings: "Settings",
