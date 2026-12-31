@@ -82,11 +82,8 @@ export function useOverlayAuthRelay(search: OverlayAuthSearch): string {
   const [message, setMessage] = useState("Connexion Devver...")
   const hasStartedRef = useRef(false)
   const { nonce, targetOrigin, organizationId } = search
-  const isConfigurationValid =
-    Boolean(nonce && organizationId) && isValidOrigin(targetOrigin)
 
   useEffect(() => {
-    if (!nonce || !organizationId || !isValidOrigin(targetOrigin)) return
     // Once per page load, even when effects run twice (StrictMode).
     if (hasStartedRef.current) return
     hasStartedRef.current = true
@@ -94,8 +91,14 @@ export function useOverlayAuthRelay(search: OverlayAuthSearch): string {
     const relay = async () => {
       const url = window.location.href
       if (await auth.isSignInCallback(url)) {
-        // Logto then reloads this page without the callback parameters.
+        // Logto then reloads this page with the parameters the overlay gave:
+        // they are missing from this URL.
         await auth.handleSignInCallback(url)
+        return
+      }
+
+      if (!nonce || !organizationId || !isValidOrigin(targetOrigin)) {
+        setMessage("Configuration de connexion invalide.")
         return
       }
 
@@ -130,15 +133,17 @@ export function useOverlayAuthRelay(search: OverlayAuthSearch): string {
     relay().catch((error: unknown) => {
       // Any site can open this popup: the reason, which tells whether the user
       // is in the organization, is only shown here.
-      postToOverlay(targetOrigin, {
-        type: "devver-overlay-auth",
-        nonce,
-        errorCode: "unknown_error",
-        error: "SIGN_IN_FAILED",
-      })
+      if (nonce && isValidOrigin(targetOrigin)) {
+        postToOverlay(targetOrigin, {
+          type: "devver-overlay-auth",
+          nonce,
+          errorCode: "unknown_error",
+          error: "SIGN_IN_FAILED",
+        })
+      }
       setMessage(toOverlayAuthError(error).message)
     })
   }, [auth, nonce, targetOrigin, organizationId])
 
-  return isConfigurationValid ? message : "Configuration de connexion invalide."
+  return message
 }

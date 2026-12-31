@@ -6,7 +6,8 @@ import { useOverlayAuthRelay } from "@/features/overlay-auth/hooks/use-overlay-a
 import { ApiError } from "@/lib/api/api-error"
 
 const auth = {
-  isSignInCallback: () => Promise.resolve(false),
+  isSignInCallback: vi.fn(() => Promise.resolve(false)),
+  handleSignInCallback: vi.fn(() => Promise.resolve()),
   getUser: () => Promise.resolve({ id: "ana" }),
   getUserProfile: () => Promise.resolve({ name: "Ana", email: "ana@acme.dev" }),
   getAccessToken: () => Promise.resolve("user-token"),
@@ -26,6 +27,14 @@ describe("useOverlayAuthRelay", () => {
     postMessage.mockClear()
     vi.stubGlobal("opener", { postMessage })
     vi.stubGlobal("close", vi.fn())
+  })
+
+  it("finishes the sign-in when Logto comes back without the parameters", async () => {
+    auth.isSignInCallback.mockResolvedValueOnce(true)
+    renderHook(() => useOverlayAuthRelay({}))
+    await waitFor(() =>
+      expect(auth.handleSignInCallback).toHaveBeenCalledOnce()
+    )
   })
 
   it("posts the comments token, never the user's own", async () => {
