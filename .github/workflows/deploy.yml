@@ -59,4 +59,4 @@ jobs:
             VITE_LOGTO_SIGN_OUT_URI=${{ secrets.VITE_LOGTO_SIGN_OUT_URI }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
